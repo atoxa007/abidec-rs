@@ -1,0 +1,9 @@
+[package]
+name = "abidec-rs"
+version = "0.1.0"
+edition = "2021"
+authors = ["Gavin Walker"]
+description = "Decode static ABI return data from the command line"
+license = "MIT"
+
+[dependencies]

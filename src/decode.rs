@@ -100,3 +100,77 @@ fn hex_lower(bytes: &[u8]) -> String {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{decode, parse_hex};
+    use crate::types::{AbiType, DecodeError};
+
+    fn word() -> [u8; 32] {
+        [0u8; 32]
+    }
+
+    #[test]
+    fn decodes_uint256_as_decimal() {
+        let mut data = word();
+        data[30] = 1;
+        data[31] = 0;
+        assert_eq!(decode(&[AbiType::Uint256], &data).unwrap(), vec!["256"]);
+    }
+
+    #[test]
+    fn decodes_address() {
+        let mut data = word();
+        data[31] = 0x2a;
+        assert_eq!(
+            decode(&[AbiType::Address], &data).unwrap(),
+            vec!["0x000000000000000000000000000000000000002a"]
+        );
+    }
+
+    #[test]
+    fn rejects_dirty_address_padding() {
+        let mut data = word();
+        data[0] = 1;
+        assert_eq!(
+            decode(&[AbiType::Address], &data),
+            Err(DecodeError::NonZeroPadding("address"))
+        );
+    }
+
+    #[test]
+    fn decodes_bool() {
+        let mut data = word();
+        data[31] = 1;
+        assert_eq!(decode(&[AbiType::Bool], &data).unwrap(), vec!["true"]);
+    }
+
+    #[test]
+    fn rejects_bad_bool_byte() {
+        let mut data = word();
+        data[31] = 2;
+        assert_eq!(
+            decode(&[AbiType::Bool], &data),
+            Err(DecodeError::InvalidBool(2))
+        );
+    }
+
+    #[test]
+    fn parses_prefixed_hex() {
+        assert_eq!(parse_hex("0x00ff").unwrap(), vec![0x00, 0xff]);
+    }
+
+    #[test]
+    fn rejects_odd_hex() {
+        assert_eq!(parse_hex("0x0"), Err(DecodeError::InvalidHex));
+    }
+
+    #[test]
+    fn rejects_wrong_length() {
+        let data = [0u8; 31];
+        assert_eq!(
+            decode(&[AbiType::Uint256], &data),
+            Err(DecodeError::BadLength { expected: 32, actual: 31 })
+        );
+    }
+}
